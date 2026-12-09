@@ -1,4 +1,4 @@
-const C='djol-v2';
+const C='djol-v3';
 const F=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/icon-192-mask.png','icons/icon-512-mask.png','icons/apple-180.png','fonts/pt-sans-cyrillic-400-normal.woff2','fonts/pt-sans-cyrillic-700-normal.woff2','fonts/pt-sans-latin-400-normal.woff2','fonts/pt-sans-latin-700-normal.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
