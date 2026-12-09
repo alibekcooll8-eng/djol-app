@@ -79,6 +79,8 @@ h3{font-size:16px;margin:18px 0 8px}
 .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:var(--pale);padding:4px;border-radius:12px}
 .seg button{border:0;border-radius:9px;min-height:44px;background:transparent;font-weight:700;font-size:14px}
 .seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);color:var(--dgt)}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:6px}.cg.wd span{text-align:center;font-size:12px;color:var(--mut)}
+.cd{min-height:40px;border:0;border-radius:10px;background:transparent;font-size:15px;padding:0}.cd.we{color:var(--red)}.cd:disabled{opacity:.3;cursor:default}.cd.in{background:var(--pale);color:var(--dgt);font-weight:700}.cd.st{background:var(--dg);color:#fff}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}
 .chip{flex:none;scroll-snap-align:start;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:6px 12px;font-size:14px;text-align:center}
 .chip.on{border-color:var(--dg);background:var(--dg);color:#fff}
@@ -198,12 +200,26 @@ const Q=[['Жильё',1,'Номер или дом такой, как на фо�
  ['Цена и сервис',4,'На месте не просили доплат сверх суммы в заказе?',7],['Цена и сервис',4,'Куратор отвечал в течение 15 минут?',6]];
 const COL=['#1F4D3A','#9DB5A8','#D9B77E','#C98F5A','#5F6A72'];
 // даты: ближайшие субботы
-const dates=(()=>{const d=new Date();d.setHours(12);const a=[];d.setDate(d.getDate()+((6-d.getDay()+7)%7||7));for(let i=0;i<5;i++){a.push(new Date(d));d.setDate(d.getDate()+7)}return a})();
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pd=x=>{const [y,m,d]=x.split('-').map(Number);return new Date(y,m-1,d,12)};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const TODAY=(()=>{const d=new Date();d.setHours(12,0,0,0);return d})();
+const tripDate=()=>pd(S.d);
+const rng=r=>{const a=tripDate(),b=add(a,r.days-1);return a.getMonth()===b.getMonth()?a.getDate()+'–'+df(b):df(a)+' – '+df(b)};
+const MON=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+function cal(){const base=new Date(TODAY.getFullYear(),TODAY.getMonth()+S.cm,1,12);const y=base.getFullYear(),m=base.getMonth();const first=(base.getDay()+6)%7,dim=new Date(y,m+1,0).getDate();
+ const r=route(),a=tripDate(),b=add(a,r.days-1),min=add(TODAY,1),max=add(TODAY,180);let c='';for(let i=0;i<first;i++)c+='<span></span>';
+ for(let d=1;d<=dim;d++){const x=new Date(y,m,d,12),k=ds(x),dis=x<min||x>max,sel=x>=a&&x<=b,st=k===S.d,we=[0,6].includes(x.getDay());
+  c+=`<button class="cd ${sel?'in':''} ${st?'st':''} ${we?'we':''}" data-day="${k}" ${dis?'disabled':''} aria-label="${df(x,{day:'numeric',month:'long'})}">${d}</button>`}
+ return `<div class="cal"><div class="between" style="align-items:center"><button class="back" data-cm="-1" ${S.cm<=0?'disabled':''} aria-label="Предыдущий месяц">‹</button><b>${MON[m]} ${y}</b><button class="back" data-cm="1" ${S.cm>=5?'disabled':''} aria-label="Следующий месяц">›</button></div>
+ <div class="cg wd">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(w=>`<span>${w}</span>`).join('')}</div><div class="cg">${c}</div>
+ <div class="sm" style="margin-top:6px">Выезд <b>${df(a,{weekday:'short',day:'numeric',month:'long'})}</b>, возвращение <b>${df(b,{weekday:'short',day:'numeric',month:'long'})}</b> <span class="mut">(${r.name}, ${r.days} дня)</span></div></div>`}
 const df=(d,o={day:'numeric',month:'short'})=>d.toLocaleDateString('ru-RU',o);
 // ---------- состояние ----------
 const S={v:'home',r:0,people:2,date:0,rhythm:0,pts:null,stay:0,car:0,guide:1,seats:0,step:0,paid:false,ans:Array(9).fill(null),ph:Array(9).fill(0).map(()=>[]),sent:false,tab:0};
 const KEY='djol-app-v1';
-try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o)Object.assign(S,o);if(S.date>=dates.length)S.date=0}catch(_){}
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o)Object.assign(S,o);}catch(_){}
+if(!S.d||pd(S.d)<=TODAY)S.d=ds(add(TODAY,1));S.cm=Math.max(0,(pd(S.d).getFullYear()-TODAY.getFullYear())*12+pd(S.d).getMonth()-TODAY.getMonth());
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
 function shrink(f){return new Promise(res=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement('canvas'),m=480/Math.max(im.width,im.height,1),k=Math.min(1,m);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.7))};im.onerror=()=>res('');im.src=u})}
 const route=()=>R[S.r];
@@ -226,13 +242,13 @@ const V={};
 V.home=()=>`<div class="hero"><h2>Продуманный отдых в твоём ритме</h2><p>Собери поездку на 2–3 дня сам: маршрут, жильё, трансфер, гид. Цена — вся и сразу.</p>
  <svg viewBox="0 0 130 80"><path d="M0 80L40 30L62 52L90 14L130 60V80Z" fill="#9DB5A8" opacity=".5"/><path d="M10 70c20-4 22-30 46-30s24 22 60 8" stroke="#D9B77E" stroke-width="3" fill="none" stroke-dasharray="2 6" stroke-linecap="round"/></svg></div>
  <div class="row" style="margin-bottom:6px"><span class="tag">${ic('shield',14)} Проверено до поездки</span><span class="tag s">Сверено после</span></div>
- <h3>Когда едем</h3><div class="chips">${dates.map((d,i)=>`<button class="chip ${S.date===i?'on':''}" data-date="${i}">${df(d,{weekday:'short'})}<br><b>${df(d)}</b></button>`).join('')}</div>
+ <h3>Когда едем</h3>${cal()}
  <h3>Сколько вас</h3><div class="row"><button class="back" data-pp="-1" aria-label="Меньше">−</button><b style="font-size:20px;min-width:110px;text-align:center">${ppl(S.people)}</b><button class="back" data-pp="1" aria-label="Больше">+</button></div>
  <h3>Твой ритм</h3><div class="seg"><button class="${S.rhythm===0?'on':''}" data-rh="0">Спокойный</button><button class="${S.rhythm===1?'on':''}" data-rh="1">Активный</button></div>
  <h3>Готовые маршруты</h3>${R.map((r,i)=>{const c=calc({r:i,stay:0,car:0,guide:1,seats:0,pts:r.pts.map(p=>p[1])});
  return `<button class="card rt" data-route="${i}"><span class="ph">${scene(r.sc,150)}${photo(r.ph)}</span><div class="in"><div class="between"><b>${r.name}</b><span class="price">${fmt(c.pp)}</span></div><div class="between mut sm"><span>${r.days} дня · ${r.reg}</span><span>с человека, всё включено</span></div><div class="mut sm">Жильё, трансфер, гид${r.tix?", канатка":""} · за ${ppl(S.people)} — ${fmt(c.tot)}</div></div></button>`}).join('')}`;
 V.build=()=>{const r=route();const st=['Маршрут','Жильё','Трансфер','Гид'][S.step];
- let h=top(r.name,S.step?'prev':'home')+`<div class="step">${[0,1,2,3].map(i=>`<i class="${i<=S.step?'on':''}"></i>`).join('')}</div><div class="between"><h3 style="margin-top:0">${S.step+1}. ${st}</h3><span class="mut sm">${df(dates[S.date])} · ${S.people} чел.</span></div>`;
+ let h=top(r.name,S.step?'prev':'home')+`<div class="step">${[0,1,2,3].map(i=>`<i class="${i<=S.step?'on':''}"></i>`).join('')}</div><div class="between"><h3 style="margin-top:0">${S.step+1}. ${st}</h3><span class="mut sm">${rng(r)} · ${S.people} чел.</span></div>`;
  if(S.step===0){h+=`<p class="mut sm" style="margin-top:0">Отметь точки, которые хочешь увидеть. Ритм «${S.rhythm?'Активный':'Спокойный'}»: ${S.rhythm?'выезд в 06:30, больше точек и пеших участков':'выезд в 08:30, длинные остановки, без спешки'}.</p>`+
   r.pts.map((p,i)=>`<button class="chk ${S.pts[i]?'on':''}" data-pt="${i}"><span class="bx"></span>${p[2]?`<span class="pt">${photo(p[2])}</span>`:''}<span>${p[0]}${p[1]?'':' <span class="tag s">+8% к трансферу</span>'}</span></button>`).join('')+
   `<div class="card" style="padding:12px 14px;margin-top:10px"><b>План по дням</b>${plan(r)}</div>`}
@@ -246,7 +262,7 @@ V.build=()=>{const r=route();const st=['Маршрут','Жильё','Транс
 function plan(r){const t=S.rhythm?['06:30','07:30']:['08:30','09:30'];const on=r.pts.filter((p,i)=>S.pts[i]).map(p=>p[0]);const per=Math.ceil(on.length/r.days);
  return `<ul class="tl">${Array.from({length:r.days},(_,d)=>`<li class="${d===0?'now':''}"><b>День ${d+1}</b><small>${d===0?'Выезд в '+t[0]+' · ':'Старт в '+t[1]+' · '}${on.slice(d*per,d*per+per).join(', ')||'отдых и обратная дорога'}${d===r.days-1?' · возвращение к 20:00':''}</small></li>`).join('')}</ul>`}
 V.sum=()=>{const c=calc(),r=route();return top('Итог до оплаты','build')+
- `<div class="card" style="padding:14px"><div class="mut sm">${r.name} · ${df(dates[S.date])} · ${r.days} дня · ${S.people} чел.</div>
+ `<div class="card" style="padding:14px"><div class="mut sm">${r.name} · ${rng(r)} · ${r.days} дня · ${S.people} чел.</div>
  <div class="between" style="margin-top:8px"><span><span class="total">${fmt(c.pp)}</span> <span class="mut sm">с человека</span></span><span class="mut sm" style="text-align:right">всего за ${S.people} чел.<br><b class="price" style="color:var(--ink);font-size:16px">${fmt(c.tot)}</b></span></div>
  <div class="stack">${c.L.map((l,i)=>`<i style="width:${l[1]/c.tot*100}%;background:${COL[i]}"></i>`).join('')}</div>
  <div class="lines">${c.L.map((l,i)=>`<div><span><span class="dot" style="background:${COL[i]}"></span>${l[0]}<br><span class="mut sm" style="margin-left:15px">${l[2]}</span></span><span class="price">${fmt(l[1])} <span class="mut sm">${Math.round(l[1]/c.tot*100)}%</span></span></div>`).join('')}</div></div>
@@ -254,7 +270,7 @@ V.sum=()=>{const c=calc(),r=route();return top('Итог до оплаты','bui
  <div class="promise" style="border-style:solid;border-color:var(--sage);background:var(--pale)"><b>Поездка как на карточке — или вернём деньги по фото.</b><br>После поездки 9 вопросов и фото. Куратор проверит за 24 часа. Не совпала часть — вернём её стоимость, не совпало 30% и больше — вернём всё.</div>
  <p class="mut sm">Партнёр получит деньги через 72 часа после поездки, поэтому возврат идёт сразу из этой суммы.</p>`};
 V.trip=()=>{const r=route(),c=calc();if(!S.paid)return `<h2 style="margin:8px 0">Мои поездки</h2><div class="card" style="padding:18px;text-align:center"><p class="mut">Пока нет оплаченных поездок.</p><button class="btn" data-go="home">Собрать поездку</button></div>`;
- return `<h2 style="margin:8px 0 10px">Моя поездка</h2><div class="card rt" style="cursor:default"><span class="ph">${scene(r.sc,150)}${photo(r.ph)}</span><div style="padding:12px 14px"><div class="between"><b>${r.name}</b><span class="tag">Оплачено</span></div><div class="mut sm">${df(dates[S.date],{day:'numeric',month:'long'})} · ${S.people} чел. · ${fmt(c.tot)}</div>${plan(r)}
+ return `<h2 style="margin:8px 0 10px">Моя поездка</h2><div class="card rt" style="cursor:default"><span class="ph">${scene(r.sc,150)}${photo(r.ph)}</span><div style="padding:12px 14px"><div class="between"><b>${r.name}</b><span class="tag">Оплачено</span></div><div class="mut sm">${rng(r)} · ${S.people} чел. · ${fmt(c.tot)}</div>${plan(r)}
  <div class="lines"><div><span>Жильё</span><span>${r.stay[S.stay][0]}</span></div><div><span>Трансфер</span><span>${calc().L[1][2]} · водитель приедет к 08:15</span></div><div><span>Гид</span><span>${GUIDES[S.guide][0]}</span></div><div><span>Куратор</span><span>Динара, ответ до 15 минут</span></div></div></div></div>
  <div class="promise"><b>Сверка поездки откроется после возвращения</b> и будет доступна 48 часов. В демо-версии её можно открыть сразу.</div>`};
 V.check=()=>{if(!S.paid)return V.trip();if(S.sent)return result();const i=idx();let g='';
@@ -304,7 +320,7 @@ function jump(v){if(['trip','check'].includes(v)&&!S.paid){S.paid=true;toast('Д
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.jump){jump(d.jump);if(innerWidth<=980)$('.phone').scrollIntoView({behavior:'smooth'});return}
  if(d.go)return go(d.go);
- if(d.date)S.date=+d.date;
+ if(d.day)S.d=d.day;if(d.cm)S.cm=Math.max(0,Math.min(5,S.cm+ +d.cm));
  if(d.pp){S.people=Math.max(1,Math.min(7,S.people+ +d.pp));S.seats=0}
  if(d.rh)S.rhythm=+d.rh;
  if(d.route){S.r=+d.route;S.pts=null;S.stay=0;S.car=0;S.guide=1;S.seats=0;S.step=0;S.paid=false;S.sent=false;S.v='build';return render()}
