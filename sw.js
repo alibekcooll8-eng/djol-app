@@ -1,4 +1,4 @@
-const C='djol-v8';
+const C='djol-v9';
 const F=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/icon-192-mask.png','icons/icon-512-mask.png','icons/apple-180.png','img/gh.jpg','img/yur.jpg','img/cob.jpg','img/cam.jpg','img/carn.jpg','img/son.jpg','img/lc1.jpg','img/alph.jpg','img/lc2.jpg','fonts/pt-sans-cyrillic-400-normal.woff2','fonts/pt-sans-cyrillic-700-normal.woff2','fonts/pt-sans-latin-400-normal.woff2','fonts/pt-sans-latin-700-normal.woff2','fonts/pt-sans-cyrillic-ext-400-normal.woff2','fonts/pt-sans-cyrillic-ext-700-normal.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});

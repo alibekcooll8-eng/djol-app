@@ -196,9 +196,12 @@ const R=[
   stay:[['Купол у соснового бора','глэмпинг-купол',9600,'pine','20.11.2026',98,'Купол с печкой, завтрак, душ · заселение с 14:00','gh'],
         ['Эко-лодж в сосновом бору','эко-лодж',12500,'pine','23.11.2026',97,'Бревенчатый дом, печь, завтрак · заселение с 14:00','log'],
         ['Коттедж на берегу','коттедж',16000,'lake','27.11.2026',100,'Кухня, своя баня, мангал · заселение с 13:00','lak']]}];
-const CARS=[['Chevrolet Cobalt',4,'Эконом-седан · водитель Ерлан',13000,'cob'],['Hyundai Sonata',4,'Комфорт-седан · водитель Нурлан',17000,'son'],['Toyota Camry 80',4,'Бизнес-седан · водитель Даурен',19000,'cam'],
- ['Kia Carnival',7,'Минивэн для семьи и компании · водитель Арман',26600,'carn'],['Toyota Alphard',6,'Премиум-минивэн · водитель Бауыржан',42000,'alph'],
- ['Toyota Land Cruiser 100',6,'Внедорожник для грунтовок и перевалов · водитель Серик',27000,'lc1'],['Toyota Land Cruiser 200',6,'Внедорожник, максимум комфорта в горах · водитель Марат',33000,'lc2']];
+const CARS=[['Своим ходом',1,'Доберётесь сами: точки маршрута и место встречи с гидом в приложении. Бензин и парковка — ваши',0,'','own'],
+ ['Общий автобус DJOL',30,'Отправление в 07:30 из центра города, возвращение к 20:00. Удобно и дешевле всего',2000,'','bus'],
+ ['Chevrolet Cobalt',4,'Эконом-седан · водитель Ерлан',3000,'cob','car'],['Hyundai Sonata',4,'Комфорт-седан · водитель Нурлан',4000,'son','car'],['Toyota Camry 80',4,'Бизнес-седан · водитель Даурен',5000,'cam','car'],
+ ['Toyota Land Cruiser 100',6,'Внедорожник для грунтовок и перевалов · водитель Серик',5500,'lc1','car'],['Kia Carnival',7,'Минивэн для семьи и компании · водитель Арман',6000,'carn','car'],
+ ['Toyota Land Cruiser 200',6,'Внедорожник премиум-класса · водитель Марат',7500,'lc2','car'],['Toyota Alphard',6,'Премиум-минивэн бизнес-класса · водитель Бауыржан',9000,'alph','car']];
+const DEFCAR=2;
 const GUIDES=[['Без гида','Маршрут и подсказки в приложении',0,'g'],['Гид в мини-группе','Айгерим, 6 лет на маршруте · группа до 8 человек',3500,'p'],['Личный гид','Только ваша компания, темп и остановки выбираете вы',12000,'g'],['Гид + конная прогулка','Мини-группа и 1,5 часа на лошадях',9500,'p']];
 const Q=[['Жильё',1,'Номер или дом такой, как на фото в карточке?',13],['Жильё',1,'Были удобства из карточки (завтрак, душ, отопление)?',13],['Жильё',1,'Заселили в обещанное время?',12],
  ['Трансфер',2,'Машина и водитель — те, что в карточке?',14],['Трансфер',2,'Выезд и возвращение вовремя (± 30 минут)?',14],
@@ -222,7 +225,7 @@ function cal(){const base=new Date(TODAY.getFullYear(),TODAY.getMonth()+S.cm,1,1
  <div class="sm" style="margin-top:6px">Выезд <b>${df(a,{weekday:'short',day:'numeric',month:'long'})}</b>, возвращение <b>${df(b,{weekday:'short',day:'numeric',month:'long'})}</b> <span class="mut">(${r.name}, ${r.days} дня)</span></div></div>`}
 const df=(d,o={day:'numeric',month:'short'})=>d.toLocaleDateString('ru-RU',o);
 // ---------- состояние ----------
-const S={v:'home',r:0,people:2,date:0,rhythm:0,pts:null,stay:0,car:0,guide:1,seats:0,step:0,paid:false,ans:Array(9).fill(null),ph:Array(9).fill(0).map(()=>[]),sent:false,tab:0};
+const S={v:'home',r:0,people:2,date:0,rhythm:0,pts:null,stay:0,car:2,guide:1,seats:0,step:0,paid:false,ans:Array(9).fill(null),ph:Array(9).fill(0).map(()=>[]),sent:false,tab:0};
 const KEY='djol-app-v1';
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o)Object.assign(S,o);}catch(_){}
 if(!S.d||pd(S.d)<=TODAY)S.d=ds(add(TODAY,1));S.cm=Math.max(0,(pd(S.d).getFullYear()-TODAY.getFullYear())*12+pd(S.d).getMonth()-TODAY.getMonth());
@@ -230,9 +233,9 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
 function shrink(f){return new Promise(res=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement('canvas'),m=480/Math.max(im.width,im.height,1),k=Math.min(1,m);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.7))};im.onerror=()=>res('');im.src=u})}
 const route=()=>R[S.r];
 function calc(o={}){const ri=o.r??S.r,r=R[ri],n=S.people,st=r.stay[o.stay??S.stay],c=CARS[o.car??S.car],g=GUIDES[o.guide??S.guide];const pts=o.pts||(ri===S.r&&S.pts)||r.pts.map(p=>p[1]);
- const seats=Math.max(n,o.seats??S.seats??0);const cars=Math.ceil(seats/c[1]);const extra=pts.filter((p,i)=>p&&!r.pts[i][1]).length;
- const carT=Math.round(c[3]/c[1]*seats*r.k*(1+extra*.08)/100)*100;const guideT=Math.round(g[2]*(g[3]==='p'?n:1)*(r.days/2)/100)*100;
- const L=[['Жильё',st[2]*r.nights*n,st[0]],['Трансфер',carT,c[0]+' · '+seats+' '+(seats===1?'место':seats<5?'места':'мест')+(seats>=cars*c[1]?', машина только ваша':'')],['Гид',guideT,g[0]]];
+ const kind=c[5],seats=kind==='car'?Math.max(n,o.seats??S.seats??0):n;const cars=Math.ceil(seats/c[1]);const extra=pts.filter((p,i)=>p&&!r.pts[i][1]).length;
+ const carT=Math.round(c[3]*seats*r.k*(1+extra*.08)/100)*100;const guideT=Math.round(g[2]*(g[3]==='p'?n:1)*(r.days/2)/100)*100;
+ const L=[['Жильё',st[2]*r.nights*n,st[0]],['Трансфер',carT,kind==='own'?'Своим ходом':c[0]+' · '+seats+' '+(seats===1?'место':seats<5?'места':'мест')+(kind==='car'&&seats>=cars*c[1]?', машина только ваша':'')],['Гид',guideT,g[0]]];
  if(r.tix)L.push(['Билеты',r.tix[0]*n,r.tix[1]]);
  L.push(['Сервисный сбор DJOL',FEE*n,'проверка партнёров, куратор 24/7, Сверка']);
  const tot=L.reduce((a,l)=>a+l[1],0);return {L,tot,pp:tot/n}}
@@ -251,7 +254,7 @@ V.home=()=>`<div class="hero"><h2>Продуманный отдых в твоё�
  <h3>Когда едем</h3>${cal()}
  <h3>Сколько вас</h3><div class="row"><button class="back" data-pp="-1" aria-label="Меньше">−</button><b style="font-size:20px;min-width:110px;text-align:center">${ppl(S.people)}</b><button class="back" data-pp="1" aria-label="Больше">+</button></div>
  <h3>Твой ритм</h3><div class="seg"><button class="${S.rhythm===0?'on':''}" data-rh="0">Спокойный</button><button class="${S.rhythm===1?'on':''}" data-rh="1">Активный</button></div>
- <h3>Готовые маршруты</h3>${R.map((r,i)=>{const c=calc({r:i,stay:0,car:0,guide:1,seats:0,pts:r.pts.map(p=>p[1])});
+ <h3>Готовые маршруты</h3>${R.map((r,i)=>{const c=calc({r:i,stay:0,car:DEFCAR,guide:1,seats:0,pts:r.pts.map(p=>p[1])});
  return `<button class="card rt" data-route="${i}"><span class="ph">${scene(r.sc,150)}${photo(r.ph)}</span><div class="in"><div class="between"><b>${r.name}</b><span class="price">${fmt(c.pp)}</span></div><div class="between mut sm"><span>${r.days} дня · ${r.reg}</span><span>с человека, всё включено</span></div><div class="mut sm">Жильё, трансфер, гид${r.tix?", канатка":""} · за ${ppl(S.people)} — ${fmt(c.tot)}</div></div></button>`}).join('')}`;
 V.build=()=>{const r=route();const st=['Маршрут','Жильё','Трансфер','Гид'][S.step];
  let h=top(r.name,S.step?'prev':'home')+`<div class="step">${[0,1,2,3].map(i=>`<i class="${i<=S.step?'on':''}"></i>`).join('')}</div><div class="between"><h3 style="margin-top:0">${S.step+1}. ${st}</h3><span class="mut sm">${rng(r)} · ${S.people} чел.</span></div>`;
@@ -260,9 +263,9 @@ V.build=()=>{const r=route();const st=['Маршрут','Жильё','Транс
   `<div class="card" style="padding:12px 14px;margin-top:10px"><b>План по дням</b>${plan(r)}</div>`}
  if(S.step===1)h+=r.stay.map((s,i)=>`<button class="opt ${S.stay===i?'on':''}" data-stay="${i}"><span class="ph">${scene(s[3],120)}${photo(s[7])}<span class="ex">фото для примера</span></span><b>${s[0]}</b><span class="price">${fmt(s[2])}</span><span class="d">${s[1]} · за ночь с человека</span><span class="d">${s[6]}</span><span class="d"><span class="tag">${ic('shield',13)} Проверен очно ${s[4]}</span> <span class="tag s">Совпало в ${s[5]}% поездок</span></span></button>`).join('');
  if(S.step===2){const c=CARS[S.car],seats=Math.max(S.people,S.seats||0),maxS=Math.ceil(S.people/c[1])*c[1],full=seats>=maxS;
-  h+=`<p class="mut sm" style="margin-top:0">Платите за места, а не за всю машину. Хотите ехать без попутчиков — забронируйте все места.</p>`+CARS.map((c,i)=>`<button class="opt ${S.car===i?'on':''}" data-car="${i}"><span class="ph">${scene('hills',120)}${photo(c[4])}<span class="ex">фото для примера</span></span><b>${c[0]}</b><span class="price">${fmt(c[3]/c[1]*r.k)}</span><span class="d">${c[2]} · ${c[1]} ${c[1]<5?'места':'мест'}</span><span class="d">за место, туда-обратно · ожидание на точках включено</span></button>`).join('')+
-  `<div class="card" style="padding:12px 14px"><div class="between"><b>Сколько мест бронируете</b></div><div class="row" style="margin:8px 0"><button class="back" data-seat="-1" aria-label="Меньше мест" ${seats<=S.people?'disabled':''}>−</button><b style="font-size:20px;min-width:110px;text-align:center">${seats} из ${maxS}</b><button class="back" data-seat="1" aria-label="Больше мест" ${seats>=maxS?'disabled':''}>+</button></div>
-  <div class="mut sm">${full?'Машина только ваша, попутчиков не будет.':`Вас ${S.people}, свободные места (${maxS-seats}) DJOL может отдать другим путешественникам по тому же маршруту.`}</div></div>`}
+  h+=`<p class="mut sm" style="margin-top:0">Платите за места, а не за всю машину. Хотите ехать без попутчиков — забронируйте все места.</p>`+CARS.map((c,i)=>`<button class="opt ${S.car===i?'on':''}" data-car="${i}"><span class="ph">${scene(c[5]==='own'?'steppe':c[5]==='bus'?'lake':'hills',120)}${c[4]?photo(c[4])+'<span class="ex">фото для примера</span>':`<span class="ex" style="right:auto;left:6px;bottom:auto;top:6px;font-size:13px">${c[5]==='own'?'Сам за рулём':'Автобус DJOL'}</span>`}</span><b>${c[0]}</b><span class="price">${c[3]?fmt(c[3]*r.k):fmt(0)}</span><span class="d">${c[2]}${c[5]==='car'?' · '+c[1]+' '+(c[1]<5?'места':'мест'):''}</span><span class="d">${c[5]==='own'?'трансфер не нужен':'за место, туда-обратно'+(c[5]==='car'?' · ожидание на точках включено':' · фиксированное расписание')}</span></button>`).join('')+
+  (c[5]!=='car'?'':`<div class="card" style="padding:12px 14px"><div class="between"><b>Сколько мест бронируете</b></div><div class="row" style="margin:8px 0"><button class="back" data-seat="-1" aria-label="Меньше мест" ${seats<=S.people?'disabled':''}>−</button><b style="font-size:20px;min-width:110px;text-align:center">${seats} из ${maxS}</b><button class="back" data-seat="1" aria-label="Больше мест" ${seats>=maxS?'disabled':''}>+</button></div>
+  <div class="mut sm">${full?'Машина только ваша, попутчиков не будет.':`Вас ${S.people}, свободные места (${maxS-seats}) DJOL может отдать другим путешественникам по тому же маршруту.`}</div></div>`)}
  if(S.step===3)h+=GUIDES.map((g,i)=>`<button class="opt ${S.guide===i?'on':''}" data-guide="${i}"><b>${g[0]}</b><span class="price">${g[2]?fmt(g[2]*r.days/2/(g[3]==='p'?1:S.people)):fmt(0)}</span><span class="d">${g[1]}</span><span class="d">${!g[2]?'бесплатно':g[3]==='p'?'с человека за всю поездку':'с человека, '+fmt(g[2]*r.days/2)+' на вашу компанию'}</span></button>`).join('');
  return h};
 function plan(r){const t=S.rhythm?['06:30','07:30']:['08:30','09:30'];const on=r.pts.filter((p,i)=>S.pts[i]).map(p=>p[0]);const per=Math.ceil(on.length/r.days);
@@ -277,7 +280,7 @@ V.sum=()=>{const c=calc(),r=route();return top('Итог до оплаты','bui
  <p class="mut sm">Партнёр получит деньги через 72 часа после поездки, поэтому возврат идёт сразу из этой суммы.</p>`};
 V.trip=()=>{const r=route(),c=calc();if(!S.paid)return `<h2 style="margin:8px 0">Мои поездки</h2><div class="card" style="padding:18px;text-align:center"><p class="mut">Пока нет оплаченных поездок.</p><button class="btn" data-go="home">Собрать поездку</button></div>`;
  return `<h2 style="margin:8px 0 10px">Моя поездка</h2><div class="card rt" style="cursor:default"><span class="ph">${scene(r.sc,150)}${photo(r.ph)}</span><div style="padding:12px 14px"><div class="between"><b>${r.name}</b><span class="tag">Оплачено</span></div><div class="mut sm">${rng(r)} · ${S.people} чел. · ${fmt(c.tot)}</div>${plan(r)}
- <div class="lines"><div><span>Жильё</span><span>${r.stay[S.stay][0]}</span></div><div><span>Трансфер</span><span>${calc().L[1][2]} · водитель приедет к 08:15</span></div><div><span>Гид</span><span>${GUIDES[S.guide][0]}</span></div><div><span>Куратор</span><span>Динара, ответ до 15 минут</span></div></div></div></div>
+ <div class="lines"><div><span>Жильё</span><span>${r.stay[S.stay][0]}</span></div><div><span>Трансфер</span><span>${calc().L[1][2]} · ${{own:'встреча с гидом на первой точке',bus:'отправление в 07:30',car:'водитель приедет к 08:15'}[CARS[S.car][5]]}</span></div><div><span>Гид</span><span>${GUIDES[S.guide][0]}</span></div><div><span>Куратор</span><span>Динара, ответ до 15 минут</span></div></div></div></div>
  <div class="promise"><b>Сверка поездки откроется после возвращения</b> и будет доступна 48 часов. В демо-версии её можно открыть сразу.</div>`};
 V.check=()=>{if(!S.paid)return V.trip();if(S.sent)return result();const i=idx();let g='';
  return top('Сверка поездки','trip')+`<p class="mut sm" style="margin-top:0">9 вопросов, 2 минуты. Вес вопроса — доля услуги в цене. Ответ «нет» или «частично» учитывается только с фото.</p>
@@ -329,7 +332,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.day)S.d=d.day;if(d.cm)S.cm=Math.max(0,Math.min(5,S.cm+ +d.cm));
  if(d.pp){S.people=Math.max(1,Math.min(7,S.people+ +d.pp));S.seats=0}
  if(d.rh)S.rhythm=+d.rh;
- if(d.route){S.r=+d.route;S.pts=null;S.stay=0;S.car=0;S.guide=1;S.seats=0;S.step=0;S.paid=false;S.sent=false;S.v='build';return render()}
+ if(d.route){S.r=+d.route;S.pts=null;S.stay=0;S.car=DEFCAR;S.guide=1;S.seats=0;S.step=0;S.paid=false;S.sent=false;S.v='build';return render()}
  if(d.pt){S.pts[+d.pt]=!S.pts[+d.pt]}
  if(d.stay)S.stay=+d.stay;if(d.car){S.car=+d.car;S.seats=0}if(d.seat){const c=CARS[S.car],maxS=Math.ceil(S.people/c[1])*c[1];S.seats=Math.min(maxS,Math.max(S.people,Math.max(S.people,S.seats||0)+ +d.seat))}if(d.guide)S.guide=+d.guide;
  if('next' in d){if(S.step<3){S.step++;return render()}return go('sum')}
